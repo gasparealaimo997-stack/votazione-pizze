@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vota la tua pizza · La Luna nel Pozzo</title>
+<style>
+:root{--ink:#302319;--muted:#796b5c;--gold:#a77b3f;--line:#e7dcc9;--paper:#fffdf8;--bg:#f4efe6;--accent:#6f4a27}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(135deg,#2c2118,#60452c);color:#fff8ec;padding:38px 20px 34px;text-align:center}
+.eyebrow{letter-spacing:.18em;text-transform:uppercase;font-size:11px;color:#e5c99c;font-weight:700}
+h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(32px,5vw,50px);margin:10px 0 8px}
+header p{margin:0;color:#e8dccb;font-size:14px}
+main{max-width:1120px;margin:0 auto;padding:24px 18px 56px}
+.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+.search{flex:1;min-width:210px;max-width:420px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:white;font-size:14px;color:var(--ink)}
+.summary{font-size:13px;color:var(--muted)}.summary strong{color:var(--ink);font-size:17px}
+.section{margin:28px 0 12px;display:flex;align-items:center;gap:12px}
+.section h2{font:500 25px Georgia,serif;margin:0}.section:after{content:"";height:1px;background:var(--line);flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:17px;box-shadow:0 3px 12px #39230c08;display:flex;flex-direction:column;min-height:208px}
+.card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.card h3{font:600 20px Georgia,serif;margin:0 0 9px}
+.vote-count{background:#f0e7d8;color:#654621;border-radius:20px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.ingredients{font-size:13px;line-height:1.55;color:#685d52;margin:0 0 17px}
+.card-bottom{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+button{border:0;border-radius:10px;background:var(--accent);color:white;padding:10px 15px;font-weight:700;font-size:13px;cursor:pointer;transition:transform .12s,background .12s}
+button:hover{background:#875d32;transform:translateY(-1px)}button:active{transform:translateY(0)}
+.votes-label{font-size:12px;color:var(--muted)}
+.results{margin-top:34px;background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:20px}
+.results-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.results h2{font:500 25px Georgia,serif;margin:0}
+.results p{color:var(--muted);font-size:13px;margin:6px 0 16px}
+.result-row{display:grid;grid-template-columns:minmax(105px,190px) 1fr 38px;gap:10px;align-items:center;margin:10px 0;font-size:13px}
+.bar{height:9px;background:#eee7dc;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,#9a6a36,#d2ad75);border-radius:20px}
+.result-row b{text-align:right;font-variant-numeric:tabular-nums}
+footer{text-align:center;color:#8b7d6d;font-size:12px;padding:20px}
+.empty{padding:30px;text-align:center;color:var(--muted);grid-column:1/-1}
+@media(max-width:520px){header{padding:30px 16px}.result-row{grid-template-columns:105px 1fr 28px;font-size:12px}.card{min-height:190px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">La Luna nel Pozzo · Ristorante Pizzeria</div>
+  <h1>Qual è la tua pizza preferita?</h1>
+  <p>Sfoglia le pizze, scopri gli ingredienti e lascia tutti i voti che vuoi.</p>
+</header>
+<main>
+  <div class="toolbar">
+    <input id="search" class="search" type="search" placeholder="Cerca una pizza…" aria-label="Cerca una pizza">
+    <div class="summary"><strong id="total">0</strong> voti totali</div>
+  </div>
+  <div id="menu"></div>
+  <section class="results">
+    <div class="results-head"><h2>Classifica delle pizze</h2></div>
+    <p>I risultati si aggiornano a ogni voto.</p>
+    <div id="ranking"></div>
+  </section>
+</main>
+<footer>Le pizze e gli ingredienti sono riportati dal menù “La Luna nel Pozzo”.</footer>
+<script>
+const pizzas = [
+["Le classiche","Margherita","Pomodoro, mozzarella e origano."],
+["Le classiche","Siciliana*","Pomodoro, acciughe*, cipolla, parmigiano e origano."],
+["Le classiche","Romana","Pomodoro, mozzarella, prosciutto cotto e origano."],
+["Le classiche","Diavola","Pomodoro, mozzarella, salamino piccante e origano."],
+["Le classiche","Messicana","Pomodoro, mozzarella, prosciutto cotto, salame piccante ed Emmental."],
+["Le classiche","La Bufala","Pomodoro, mozzarella di bufala, ciliegino, basilico o origano."],
+["Le classiche","Patapizza","Pomodoro, mozzarella e patatine fritte."],
+["Le classiche","Capricciosa","Pomodoro, mozzarella, prosciutto cotto, funghi e würstel."],
+["Le classiche","Quattro Formaggi","Pomodoro, mozzarella, parmigiano, gorgonzola ed Emmental."],
+["Le classiche","Luna nel Pozzo","Pomodoro, mozzarella, melanzane, salame piccante, prosciutto crudo e scaglie di parmigiano."],
+["Le classiche","Ai Funghi Tartufati","Pomodoro, mozzarella, funghi tartufati, prosciutto crudo e scaglie di parmigiano."],
+["Le classiche","Boscaiola","Pomodoro, mozzarella di bufala, salsiccia e funghi porcini."],
+["Le classiche","Ariel","Sugo, mascarpone, prosciutto crudo e scaglie di parmigiano."],
+["Le classiche","Tonno e Cipolla*","Pomodoro, mozzarella, tonno* e cipolla."],
+["Le classiche","Vegetariana","Pomodoro, mozzarella, melanzane, funghi e spinaci."],
+["Le classiche","Turca","Pomodoro, mozzarella, prosciutto cotto, funghi, würstel e condimento turco."],
+["Le classiche","Violetta","Crema di patate viola, mozzarella di bufala, salsiccia e cipolla agrodolce."],
+["Dal mare","La Primavera*","Vellutata di zucchine, mozzarella di bufala, ciliegino e salmone affumicato*."],
+["Dal mare","Don Totò*","Pomodoro, mozzarella, melanzane, salame piccante, gamberi* ed Emmental."],
+["Dal mare","Ai Gamberi*","Pomodoro, mozzarella, gamberi* e salmoriglio."],
+["Dal mare","Delizia di Mare*","Pomodoro, mozzarella, salmone affumicato*, gamberi*, surimi* e salmoriglio."],
+["Dal mare","Mare e Monti*","Pomodoro, mozzarella, funghi, gamberi*, rucola, scaglie di parmigiano e salmoriglio."],
+["Dal mare","La Marinara*","Pomodoro, mozzarella, cozze*, gamberi*, vongole*, calamari* e salmoriglio."],
+["Dal mare","Macchia Verde*","Pomodoro, mozzarella, spinaci, salmone affumicato* e salmoriglio."],
+["Dal mare","Porcini e Gamberi*","Pomodoro, mozzarella, funghi porcini, gamberi* e salmoriglio."]
+];
+// Voti salvati nel browser: ogni pressione aggiunge un voto, senza limiti.
+const KEY = "lunaNelPozzoPizzaVotes_v1";
+let votes = {};
+try { votes = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e) { votes = {}; }
+const menu = document.getElementById("menu"), ranking = document.getElementById("ranking");
+const search = document.getElementById("search");
+const slug = name => pizzas.findIndex(p => p[1] === name);
+function count(name){ return Number(votes[name] || 0); }
+function total(){ return Object.values(votes).reduce((a,b)=>a+(Number(b)||0),0); }
+function save(){ localStorage.setItem(KEY, JSON.stringify(votes)); render(); }
+function vote(name){ votes[name] = count(name) + 1; save(); }
+function render(){
+  const q = search.value.trim().toLocaleLowerCase("it");
+  menu.innerHTML = "";
+  const groups = [...new Set(pizzas.map(p=>p[0]))];
+  groups.forEach(group=>{
+    const items = pizzas.filter(p=>p[0]===group && (p[1]+" "+p[2]).toLocaleLowerCase("it").includes(q));
+    if(!items.length) return;
+    const section = document.createElement("div"); section.className="section";
+    const h = document.createElement("h2"); h.textContent=group; section.appendChild(h); menu.appendChild(section);
+    const grid = document.createElement("div"); grid.className="grid";
+    items.forEach(p=>{
+      const card=document.createElement("article"); card.className="card";
+      const top=document.createElement("div"); top.className="card-top";
+      const h3=document.createElement("h3"); h3.textContent=p[1];
+      const badge=document.createElement("span"); badge.className="vote-count"; badge.textContent=count(p[1])+" voti";
+      top.append(h3,badge);
+      const ingredients=document.createElement("p"); ingredients.className="ingredients"; ingredients.textContent=p[2];
+      const bottom=document.createElement("div"); bottom.className="card-bottom";
+      const label=document.createElement("span"); label.className="votes-label"; label.textContent="Aggiungi un voto";
+      const btn=document.createElement("button"); btn.type="button"; btn.textContent="+ Vota"; btn.addEventListener("click",()=>vote(p[1]));
+      bottom.append(label,btn); card.append(top,ingredients,bottom); grid.appendChild(card);
+    });
+    menu.appendChild(grid);
+  });
+  if(!menu.children.length){const e=document.createElement("div");e.className="empty";e.textContent="Nessuna pizza trovata.";menu.appendChild(e);}
+  document.getElementById("total").textContent=total();
+  ranking.innerHTML="";
+  const sorted=pizzas.map(p=>[p[1],count(p[1])]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"it"));
+  const max=Math.max(1,...sorted.map(x=>x[1]));
+  sorted.forEach(([name,n])=>{
+    if(n===0 && total()>0) return;
+    const row=document.createElement("div");row.className="result-row";
+    const title=document.createElement("span");title.textContent=name;
+    const bar=document.createElement("div");bar.className="bar";
+    const fill=document.createElement("span");fill.style.width=(n/max*100)+"%";bar.appendChild(fill);
+    const value=document.createElement("b");value.textContent=n;
+    row.append(title,bar,value);ranking.appendChild(row);
+  });
+  if(total()===0){const e=document.createElement("div");e.className="empty";e.textContent="Ancora nessun voto: scegli la prima pizza!";ranking.appendChild(e);}
+}
+search.addEventListener("input",render);
+render();
+</script>
+</body>
+</html>
